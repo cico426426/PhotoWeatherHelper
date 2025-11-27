@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl, useMapEv
 import PredictionCard from './PredictionCard';
 import Instructions from './Instructions';
 import SearchControl from './SearchControl';
+import BortleLayer from './BortleLayer'; // 匯入新的圖層元件
+import MapLegend from './MapLegend'; // 匯入圖例元件
 import './App.css';
 import 'leaflet-geosearch/dist/geosearch.css';
 
@@ -62,7 +64,7 @@ function App() {
   const [lat, setLat] = useState('25.0330');
   const [alt, setAlt] = useState('10');
   
-  const [mapPosition, setMapPosition] = useState([25.0330, 121.5654]);
+  const [mapPosition, setMapPosition] = useState([23.5, 121]);
   const [markerPosition, setMarkerPosition] = useState([25.0330, 121.5654]);
   const [predictionData, setPredictionData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -76,7 +78,7 @@ function App() {
     setLat(newLat);
     setLon(newLon);
     setMarkerPosition([location.y, location.x]);
-    setMapPosition([location.y, location.x]);
+    // Do not setMapPosition here to avoid recentering the map on every click
     setAlt('Fetching...');
     setIsFetchingAlt(true);
 
@@ -126,35 +128,37 @@ function App() {
 
   return (
     <div className="App">
-      <div className="sidebar">
-        <header className="App-header"><h1>Photo Weather Helper</h1></header>
-        <Instructions />
-        <div className="input-form">
-          <h2>Select Location</h2>
-          <p style={{fontSize: '0.9rem', color: '#6c757d', marginTop: '-10px', marginBottom: '20px'}}>
-            Use the search bar or click on the map to select a location.
-          </p>
-          <div className="input-group"><label htmlFor="lat">Latitude</label><input id="lat" type="text" value={lat} onChange={(e) => setLat(e.target.value)} /></div>
-          <div className="input-group"><label htmlFor="lon">Longitude</label><input id="lon" type="text" value={lon} onChange={(e) => setLon(e.target.value)} /></div>
-          <div className="input-group"><label htmlFor="alt">Altitude (meters)</label><input id="alt" type="text" value={alt} onChange={(e) => setAlt(e.target.value)} readOnly={isFetchingAlt} /></div>
-          <button onClick={handleFetchPrediction} className="submit-button" disabled={isLoading || isFetchingAlt}>
-            {isLoading ? 'Loading...' : 'Get Prediction'}
-          </button>
+      <div className="main-content">
+        <div className="sidebar">
+          <header className="App-header"><h1>Photo Weather Helper</h1></header>
+          <Instructions />
+          <div className="input-form">
+            <h2>Select Location</h2>
+            <p style={{fontSize: '0.9rem', color: '#6c757d', marginTop: '-10px', marginBottom: '20px'}}>
+              Use the search bar or click on the map to select a location.
+            </p>
+            <div className="input-group"><label htmlFor="lat">Latitude</label><input id="lat" type="text" value={lat} onChange={(e) => setLat(e.target.value)} /></div>
+            <div className="input-group"><label htmlFor="lon">Longitude</label><input id="lon" type="text" value={lon} onChange={(e) => setLon(e.target.value)} /></div>
+            <div className="input-group"><label htmlFor="alt">Altitude (meters)</label><input id="alt" type="text" value={alt} onChange={(e) => setAlt(e.target.value)} readOnly={isFetchingAlt} /></div>
+            <button onClick={handleFetchPrediction} className="submit-button" disabled={isLoading || isFetchingAlt}>
+              {isLoading ? 'Loading...' : 'Get Prediction'}
+            </button>
+          </div>
         </div>
-
-      </div>
-      <div className="map-panel">
-        <MapContainer center={mapPosition} zoom={8} style={{ height: '100%', width: '100%' }}>
-          <SearchControl onLocationSelected={handleLocationSelected} />
-          <ChangeView center={mapPosition} zoom={8} />
-          <MapEvents onLocationSelected={handleLocationSelected} />
-          <LayersControl position="topright">
-            <LayersControl.BaseLayer checked name="Dark Mode"><TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" /></LayersControl.BaseLayer>
-            <LayersControl.BaseLayer name="Street Map"><TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /></LayersControl.BaseLayer>
-            <LayersControl.Overlay checked name="Night Lights (NASA)"><TileLayer url="https://map1.vis.earthdata.nasa.gov/wmts-webmerc/VIIRS_CityLights_2012/default/2012-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg" maxZoom={8} opacity={0.6} /></LayersControl.Overlay>
-          </LayersControl>
-          {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
-        </MapContainer>
+        <div className="map-panel">
+          <MapContainer center={mapPosition} zoom={7} style={{ height: '100%', width: '100%' }}>
+            <SearchControl onLocationSelected={handleLocationSelected} />
+            <ChangeView center={mapPosition} zoom={7} />
+            <MapEvents onLocationSelected={handleLocationSelected} />
+            <LayersControl position="topright">
+              <LayersControl.BaseLayer checked name="Dark Mode"><TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution='&copy; OpenStreetMap &copy; CARTO' /></LayersControl.BaseLayer>
+              <LayersControl.BaseLayer name="Street Map"><TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' /></LayersControl.BaseLayer>
+            </LayersControl>
+            <BortleLayer opacity={0.8} />
+            <MapLegend />
+            {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
+          </MapContainer>
+        </div>
       </div>
       
       <div className={`results-container ${isResultsCollapsed ? 'collapsed' : ''}`}>

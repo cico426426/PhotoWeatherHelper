@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動態 Bortle 暗空地圖 (前端渲染)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin: 0; padding: 0; background: #000; }
+        #map { height: 100vh; width: 100%; }
+        
+        /* 圖例樣式 */
+        .legend {
+            background: rgba(0, 0, 0, 0.85);
+            padding: 12px;
+            border-radius: 8px;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            border: 1px solid #555;
+            line-height: 1.5;
+        }
+        .legend-item { display: flex; align-items: center; margin-bottom: 5px; }
+        .color-box { width: 20px; height: 20px; margin-right: 10px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // 1. 初始化地圖
+    const map = L.map('map').setView([23.5, 121], 7); // 台灣中心
+
+    // 2. 底圖：使用深藍色調的底圖，模擬深夜
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 19,
+        opacity: 1
+    }).addTo(map);
+
+    // ============================================================
+    //  核心技術：自定義 Canvas 圖層，將灰階轉為彩色 (False Color)
+    // ============================================================
+    
+    L.BortleLayer = L.GridLayer.extend({
+        createTile: function(coords, done) {
+            const tile = L.DomUtil.create('canvas', 'leaflet-tile');
+            const size = this.getTileSize();
+            tile.width = size.x;
+            tile.height = size.y;
+            
+            const ctx = tile.getContext('2d');
+            const img = new Image();
+            
+            // 解決跨域畫布污染問題 (CORS)
+            img.crossOrigin = "Anonymous";
+
+            // 使用 NASA GIBS 的 WMTS 服務 (VIIRS CityLights 2012)
+            // 這是公開且免費的數據源
+            const nasaUrl = `https://map1.vis.earthdata.nasa.gov/wmts-webmerc/VIIRS_CityLights_2012/default/2012-03-14/GoogleMapsCompatible_Level8/${coords.z}/${coords.y}/${coords.x}.jpg`;
+
+            img.src = nasaUrl;
+
+            img.onload = function() {
+                // 1. 將圖片畫到 Canvas 上
+                ctx.drawImage(img, 0, 0);
+                
+                // 2. 獲取像素數據
+                // 注意：如果圖片加載失敗或跨域被擋，這裡會報錯，但 NASA GIBS 通常允許
+                try {
+                    const imageData = ctx.getImageData(0, 0, size.x, size.y);
+                    const data = imageData.data;
+
+                    // 3. 遍歷每個像素進行上色 (Pixel Manipulation)
+                    for (let i = 0; i < data.length; i += 4) {
+                        const brightness = data[i]; // 因為是灰階，R=G=B，取紅色通道即可代表亮度
+                        
+                        // 這裡定義顏色映射邏輯 (Mapping Logic)
+                        // brightness 0-255，數值越大越亮
+                        
+                        if (brightness < 10) {
+                            // Bortle 1-2 (極暗/黑區) -> 讓底圖透出來，或者塗上深藍色
+                            // 這裡我們設為完全透明，顯示底圖的深黑色
+                            data[i+3] = 0; 
+                        } 
+                        else if (brightness < 30) {
+                            // Bortle 3 (鄉村/藍區)
+                            data[i] = 0;   // R
+                            data[i+1] = 50; // G
+                            data[i+2] = 255; // B (藍色)
+                            data[i+3] = 120; // Alpha (半透明)
+                        }
+                        else if (brightness < 70) {
+                            // Bortle 4 (郊區過渡/綠區)
+                            data[i] = 0;
+                            data[i+1] = 255; // Green
+                            data[i+2] = 0;
+                            data[i+3] = 120;
+                        }
+                        else if (brightness < 120) {
+                            // Bortle 5-6 (郊區/黃區)
+                            data[i] = 255; // Red
+                            data[i+1] = 255; // Green
+                            data[i+2] = 0;   // -> Yellow
+                            data[i+3] = 140;
+                        }
+                        else if (brightness < 180) {
+                            // Bortle 7 (市郊/橘區)
+                            data[i] = 255;
+                            data[i+1] = 140;
+                            data[i+2] = 0;
+                            data[i+3] = 150;
+                        }
+                        else {
+                            // Bortle 8-9 (市中心/紅區/白區)
+                            data[i] = 255;
+                            data[i+1] = 0;
+                            data[i+2] = 0; // Red
+                            data[i+3] = 160;
+                        }
+                    }
+                    
+                    // 4. 將處理後的數據放回 Canvas
+                    ctx.putImageData(imageData, 0, 0);
+                    
+                } catch (e) {
+                    console.warn("跨域數據讀取受限或圖片空白");
+                }
+
+                done(null, tile);
+            };
+
+            img.onerror = function() {
+                done(null, tile); // 載入失敗就顯示空白
+            };
+
+            return tile;
+        }
+    });
+
+    // 加入我們自製的圖層
+    new L.BortleLayer({ opacity: 0.8 }).addTo(map);
+
+    // ============================================================
+    //  加入圖例
+    // ============================================================
+    const legend = L.control({position: 'bottomright'});
+    legend.onAdd = function (map) {
+        const div = L.DomUtil.create('div', 'info legend');
+        div.innerHTML = `
+            <strong>模擬 Bortle 分區</strong><br>
+            <div class="legend-item"><div class="color-box" style="background:rgba(0,50,255,0.8)"></div> 藍區 (適合觀星)</div>
+            <div class="legend-item"><div class="color-box" style="background:rgba(0,255,0,0.8)"></div> 綠區 (可見銀河)</div>
+            <div class="legend-item"><div class="color-box" style="background:rgba(255,255,0,0.8)"></div> 黃區 (光害普通)</div>
+            <div class="legend-item"><div class="color-box" style="background:rgba(255,140,0,0.8)"></div> 橘區 (光害稍強)</div>
+            <div class="legend-item"><div class="color-box" style="background:rgba(255,0,0,0.8)"></div> 紅區 (嚴重光害)</div>
+            <div style="font-size:11px; color:#aaa; margin-top:5px;">*基於 NASA VIIRS 數據即時渲染</div>
+        `;
+        return div;
+    };
+    legend.addTo(map);
+
+</script>
+</body>
+</html>
