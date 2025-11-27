@@ -1,0 +1,56 @@
+.prediction-card {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.prediction-card:last-child {
+  margin-bottom: 0;
+}
+
+.prediction-card:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.prediction-card h3 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: #007bff;
+  border-bottom: 1px solid #e9ecef;
+  padding-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.best-prediction-highlight {
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.best-prediction-highlight p {
+  margin: 0.5rem 0;
+}
+
+.best-prediction-highlight .level {
+  font-size: 1.15rem;
+  font-weight: bold;
+  color: #28a745;
+}
+
+.best-prediction-highlight .datetime,
+.best-prediction-highlight .score,
+.best-prediction-highlight .reasons {
+  font-size: 0.9rem;
+  color: #495057;
+}
+
+.no-result {
+  color: #6c757d;
+  font-style: italic;
+  padding: 1rem;
+  text-align: center;
+}

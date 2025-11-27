@@ -1,0 +1,172 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  color-scheme: light;
+  background-color: #f8f9fa;
+}
+
+body, #root {
+  margin: 0;
+  width: 100%;
+  height: 100vh;
+}
+
+.App {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+}
+
+/* --- Sidebar Styles --- */
+.sidebar {
+  width: 420px;
+  background-color: #ffffff;
+  padding: 24px;
+  overflow-y: auto;
+  border-right: 1px solid #dee2e6;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.App-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #212529;
+  margin: 0;
+}
+
+/* --- Input Form Styles (Redesigned) --- */
+.input-form {
+  background-color: #f8f9fa;
+  padding: 20px;
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+}
+
+.input-form h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 1.25rem;
+  color: #343a40;
+}
+
+.input-group {
+  margin-bottom: 16px;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #495057;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #212529;
+  box-sizing: border-box;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #80bdff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+}
+
+button.submit-button {
+  width: 100%;
+  padding: 14px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  border: none;
+  background-color: #007bff;
+  color: white;
+  transition: background-color 0.2s;
+}
+button.submit-button:hover {
+  background-color: #0056b3;
+}
+button.submit-button:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
+
+/* --- Map & Results --- */
+.map-panel {
+  flex-grow: 1;
+  height: 100%;
+}
+.results-container {
+  flex-grow: 1;
+}
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+/* --- GeoSearch Control Custom Styles --- */
+.leaflet-control-geosearch.bar {
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 350px;
+  height: 45px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  border-radius: 8px;
+}
+.leaflet-control-geosearch.bar form input {
+  width: 100%;
+  height: 100%;
+  padding: 0 15px;
+  font-size: 1rem;
+  border-radius: 8px !important;
+  border: none !important;
+}
+
+/* --- GeoSearch Control Custom Styles --- */
+.leaflet-control-geosearch.bar {
+  border: 2px solid rgba(0,0,0,0.2);
+  border-radius: 8px;
+  box-shadow: none;
+  top: 15px;
+  left: 50px; /* Adjusted to not overlap with zoom controls */
+}
+
+.leaflet-control-geosearch.bar form {
+  height: 44px;
+}
+
+.leaflet-control-geosearch.bar form input {
+  height: 44px;
+  width: 280px;
+  padding: 0 15px;
+  font-size: 1rem;
+  border-radius: 8px;
+  border: none;
+}
+
+.leaflet-control-geosearch.bar .results {
+  background: #fff;
+  border-radius: 8px;
+  margin-top: 5px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.leaflet-control-geosearch.bar .results > * {
+  padding: 12px 15px;
+  font-size: 0.95rem;
+  border-bottom: 1px solid #e9ecef;
+}
+.leaflet-control-geosearch.bar .results > *:last-child {
+  border-bottom: none;
+}

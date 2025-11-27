@@ -1,0 +1,46 @@
+# --- Python ---
+# Virtual environments
+/.venv/
+
+# Byte-code / object files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build artifacts
+/build/
+/dist/
+/wheels/
+/*.egg-info/
+
+# Cache files
+/.cache.sqlite
+
+# --- Frontend (Vite/React) ---
+# Dependencies
+/frontend/node_modules/
+
+# Build output
+/frontend/dist/
+
+# Vite cache
+/frontend/.vite/
+
+# Local environment variables
+/frontend/.env.local
+/frontend/.env.*.local
+
+# Log files
+/frontend/npm-debug.log*
+/frontend/yarn-error.log*
+/frontend/pnpm-debug.log*
+
+# --- IDE / Editor ---
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.env
