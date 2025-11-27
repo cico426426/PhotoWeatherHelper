@@ -23,6 +23,39 @@ function MapEvents({ onLocationSelected }) {
   return null;
 }
 
+// --- Prediction Sorting Logic ---
+function calculateContentScore(predictionData) {
+  if (!predictionData || !Array.isArray(predictionData) || predictionData.length === 0) {
+    return 0;
+  }
+  
+  let score = 0;
+  const prediction = predictionData[0]; // 取第一個預測資料
+  
+  if (prediction?.level) score += 4;
+  if (prediction?.datetime) score += 3;
+  if (prediction?.score !== undefined && prediction?.score !== null) score += 2;
+  if (prediction?.reasons) score += 1;
+  
+  return score;
+}
+
+function sortPredictionCards(predictionData) {
+  const cards = [
+    { title: "🌇 火燒雲 (日落)", data: predictionData.sunset_glow_hourly ? [predictionData.fire_cloud_sunset] : [], key: 'sunset' },
+    { title: "☁️ 雲海", data: predictionData.sea_of_clouds_hourly || [], key: 'clouds' },
+    { title: "✨ 星空", data: predictionData.starry_night_hourly || [], key: 'stars' },
+    { title: "⭕️ 大氣光學 (日/月暈)", data: predictionData.atmospheric_optics_hourly || [], key: 'optics' },
+    { title: "🌈 琉璃雲", data: predictionData.iridescent_cloud_hourly || [], key: 'iridescent' }
+  ];
+  
+  return cards.sort((a, b) => {
+    const scoreA = calculateContentScore(a.data);
+    const scoreB = calculateContentScore(b.data);
+    return scoreB - scoreA; // 降序排列，有內容的優先
+  });
+}
+
 // --- Main App Component ---
 function App() {
   const [lon, setLon] = useState('121.5654');
@@ -34,6 +67,7 @@ function App() {
   const [predictionData, setPredictionData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingAlt, setIsFetchingAlt] = useState(false);
+  const [isResultsCollapsed, setIsResultsCollapsed] = useState(false);
 
   const handleLocationSelected = useCallback((location) => {
     const newLat = location.y.toFixed(5);
@@ -107,18 +141,7 @@ function App() {
             {isLoading ? 'Loading...' : 'Get Prediction'}
           </button>
         </div>
-        <div className="results-container">
-          {isLoading && <p>Loading results...</p>}
-          {predictionData && (
-            <>
-              <PredictionCard title="🌇 火燒雲 (日落)" data={predictionData.sunset_glow_hourly ? [predictionData.fire_cloud_sunset] : []} />
-              <PredictionCard title="☁️ 雲海" data={predictionData.sea_of_clouds_hourly} />
-              <PredictionCard title="✨ 星空" data={predictionData.starry_night_hourly} />
-              <PredictionCard title="⭕️ 大氣光學 (日/月��)" data={predictionData.atmospheric_optics_hourly} />
-              <PredictionCard title="🌈 琉璃雲" data={predictionData.iridescent_cloud_hourly} />
-            </>
-          )}
-        </div>
+
       </div>
       <div className="map-panel">
         <MapContainer center={mapPosition} zoom={8} style={{ height: '100%', width: '100%' }}>
@@ -132,6 +155,36 @@ function App() {
           </LayersControl>
           {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
         </MapContainer>
+      </div>
+      
+      <div className={`results-container ${isResultsCollapsed ? 'collapsed' : ''}`}>
+        {/* 標題列與收合按鈕 */}
+        <div className="results-header">
+          <h3 className="results-title">📊 預測結果</h3>
+          <button 
+            className="collapse-button"
+            onClick={() => setIsResultsCollapsed(!isResultsCollapsed)}
+            aria-label={isResultsCollapsed ? '展開結果面板' : '收合結果面板'}
+          >
+            {isResultsCollapsed ? '▲' : '▼'}
+          </button>
+        </div>
+        
+        {/* 結果內容 */}
+        <div className="results-content">
+          {isLoading && <p>Loading results...</p>}
+          {predictionData && (
+            <div className="prediction-cards-container">
+              {sortPredictionCards(predictionData).map((card) => (
+                <PredictionCard 
+                  key={card.key}
+                  title={card.title} 
+                  data={card.data} 
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
