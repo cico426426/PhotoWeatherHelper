@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl, useMapEvents } from 'react-leaflet';
+import Draggable from 'react-draggable'; // Re-import Draggable
 import PredictionCard from './PredictionCard';
 import Instructions from './Instructions';
 import SearchControl from './SearchControl';
@@ -160,39 +161,41 @@ function App() {
           <MapLegend />
           {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
         </MapContainer>
-        <div ref={resultsRef} className={`results-container ${predictionData ? 'visible' : ''} ${isResultsCollapsed ? 'collapsed' : ''}`}>
-          <div className="results-header">
-            <h3 className="results-title">📊 預測結果</h3>
-            {predictionData && (
-              <div className="sun-info">
-                <span>☀️ 日出: {predictionData.sunrise.split(' ')[1]}</span>
-                <span>🌅 日落: {predictionData.sunset.split(' ')[1]}</span>
-              </div>
-            )}
-            <button 
-              className="collapse-button"
-              onClick={() => setIsResultsCollapsed(!isResultsCollapsed)}
-              aria-label={isResultsCollapsed ? '展開結果面板' : '收合結果面板'}
-            >
-              {isResultsCollapsed ? '▲' : '▼'}
-            </button>
+        <Draggable nodeRef={resultsRef} handle=".results-header" cancel=".collapse-button" defaultPosition={{x: 24, y: 0}}>
+          <div ref={resultsRef} className={`results-container ${predictionData ? 'visible' : ''} ${isResultsCollapsed ? 'collapsed' : ''}`}>
+            <div className="results-header">
+              <h3 className="results-title">📊 預測結果</h3>
+              {predictionData && (
+                <div className="sun-info">
+                  <span>☀️ 日出: {predictionData.sunrise.split(' ')[1]}</span>
+                  <span>🌅 日落: {predictionData.sunset.split(' ')[1]}</span>
+                </div>
+              )}
+              <button 
+                className="collapse-button"
+                onClick={() => setIsResultsCollapsed(!isResultsCollapsed)}
+                aria-label={isResultsCollapsed ? '展開結果面板' : '收合結果面板'}
+              >
+                {isResultsCollapsed ? '▲' : '▼'}
+              </button>
+            </div>
+            
+            <div className="results-content">
+              {isLoading && <p>Loading results...</p>}
+              {predictionData && (
+                <div className="prediction-cards-container">
+                  {sortPredictionCards(predictionData).map((card) => (
+                    <PredictionCard 
+                      key={card.key}
+                      title={card.title} 
+                      data={card.data} 
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-          
-          <div className="results-content">
-            {isLoading && <p>Loading results...</p>}
-            {predictionData && (
-              <div className="prediction-cards-container">
-                {sortPredictionCards(predictionData).map((card) => (
-                  <PredictionCard 
-                    key={card.key}
-                    title={card.title} 
-                    data={card.data} 
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        </Draggable>
       </div>
     </div>
   );

@@ -256,7 +256,7 @@
 .results-container {
   position: absolute;
   bottom: calc(var(--results-collapsed-height) + var(--space-6)); /* Adjust bottom to clear legend */
-  left: 50%;
+
   transform: translateX(-50%);
   width: calc(100% - 2 * var(--space-6));
   max-width: 1600px; /* Limit max width for very large screens */
