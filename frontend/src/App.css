@@ -128,10 +128,10 @@
 }
 
 .input-form p {
-  font-size: var(--text-sm) !important;
-  color: var(--neutral-600) !important;
-  margin-top: calc(-1 * var(--space-4)) !important;
-  margin-bottom: var(--space-6) !important;
+  font-size: var(--text-sm);
+  color: var(--neutral-600);
+  margin-top: calc(-1 * var(--space-4));
+  margin-bottom: var(--space-6);
   font-style: italic;
   line-height: var(--leading-relaxed);
 }
@@ -230,8 +230,8 @@
 .submit-button:disabled {
   background: linear-gradient(135deg, var(--neutral-400), var(--neutral-500));
   cursor: not-allowed;
-  transform: none !important;
-  box-shadow: var(--shadow-sm) !important;
+  transform: none;
+  box-shadow: var(--shadow-sm);
 }
 
 /* ===== 地圖面板樣式 ===== */
@@ -255,10 +255,9 @@
 
 .results-container {
   position: absolute;
-  bottom: calc(var(--results-collapsed-height) + var(--space-6)); /* Adjust bottom to clear legend */
-
+  bottom: calc(var(--results-collapsed-height) + var(--space-6));
   transform: translateX(-50%);
-  width: calc(100% - 2 * var(--space-6));
+  width: calc(100% - 2 * var(--space-2));
   max-width: 1600px; /* Limit max width for very large screens */
   z-index: 1000; /* Ensure it's on top of the map */
   background: var(--bg-overlay);
@@ -292,6 +291,7 @@
   margin-bottom: var(--space-5);
   flex-shrink: 0; /* 防止標題被壓縮 */
   position: relative; /* For absolute positioning of sun-info */
+  cursor: move;
 }
 
 .results-title {
@@ -355,10 +355,10 @@
 /* ===== 結果內容 ===== */
 .results-content {
   transition: all var(--transition-slower);
-  overflow-x: auto; /* 啟用水平滾動 */
+  overflow: hidden; /* 隱藏垂直滾動 */
   flex-grow: 1;
-  display: flex;
-  padding-bottom: var(--space-4); /* 增加底部空間給滾動條 */
+  display: block; /* 改為 block 以便內部滾動 */
+  padding-bottom: var(--space-4);
 }
 
 /* ===== 收合狀態 ===== */
@@ -375,13 +375,36 @@
   max-height: 0;
 }
 
+.slider-container {
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 20px 40px; /* Add horizontal padding */
+  z-index: 1; /* Ensure slider is above other elements */
+}
+
+.rc-slider-mark-text {
+  margin-top: 10px;
+  white-space: nowrap; /* Prevent text wrapping */
+  transform: translateX(-50%); /* Center text by default */
+  user-select: none; /* Prevent text selection */
+}
+
+.rc-slider-mark-text:first-child {
+  transform: translateX(0%); /* Left-align first label */
+}
+
+.rc-slider-mark-text:last-child {
+  transform: translateX(-100%); /* Right-align last label */
+}
+
 /* ===== 預測卡片容器 ===== */
 .prediction-cards-container {
   display: flex;
   gap: var(--space-6); /* 增加卡片間距 */
-  flex-grow: 1;
+  overflow-x: auto; /* 啟用水平滾動 */
+  padding-bottom: var(--space-4); /* 為滾動條增加空間 */
+  z-index: 0; /* Ensure cards are below the slider */
 }
-
 
 .prediction-cards-container .prediction-card {
   margin-bottom: 0;
@@ -403,135 +426,139 @@
 }
 
 /* ===== 自定義滾動條 ===== */
-.results-container::-webkit-scrollbar {
+.results-container::-webkit-scrollbar,
+.prediction-cards-container::-webkit-scrollbar {
   height: 8px;
 }
 
-.results-container::-webkit-scrollbar-track {
+.results-container::-webkit-scrollbar-track,
+.prediction-cards-container::-webkit-scrollbar-track {
   background: var(--neutral-100);
   border-radius: var(--radius-full);
 }
 
-.results-container::-webkit-scrollbar-thumb {
+.results-container::-webkit-scrollbar-thumb,
+.prediction-cards-container::-webkit-scrollbar-thumb {
   background: var(--primary-300);
   border-radius: var(--radius-full);
   transition: background var(--transition-normal);
 }
 
-.results-container::-webkit-scrollbar-thumb:hover {
+.results-container::-webkit-scrollbar-thumb:hover,
+.prediction-cards-container::-webkit-scrollbar-thumb:hover {
   background: var(--primary-400);
 }
 
 /* ===== 搜尋控制項樣式 ===== */
-.leaflet-container .leaflet-control-geosearch {
-  position: absolute !important;
-  top: var(--space-5) !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  z-index: var(--z-dropdown) !important;
-  border: 2px solid var(--primary-200) !important;
-  border-radius: var(--radius-full) !important;
-  box-shadow: var(--shadow-xl) !important;
-  background: var(--bg-card) !important;
-  backdrop-filter: var(--glass-backdrop) !important;
-  width: 450px !important;
-  height: 48px !important;
-  transition: all var(--transition-normal) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control {
+  position: absolute;
+  top: var(--space-5);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-dropdown);
+  border: 2px solid var(--primary-200);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-xl);
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-backdrop);
+  width: 450px;
+  height: 48px;
+  transition: all var(--transition-normal);
 }
 
-.leaflet-container .leaflet-control-geosearch form {
-  height: 100% !important;
-  position: relative !important;
-  border-radius: var(--radius-full) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control form {
+  height: 100%;
+  position: relative;
+  border-radius: var(--radius-full);
 }
 
-.leaflet-container .leaflet-control-geosearch input {
-  width: 100% !important;
-  height: 100% !important;
-  padding: 0 var(--space-5) 0 var(--space-12) !important;
-  font-size: var(--text-base) !important;
-  font-family: var(--font-primary) !important;
-  font-weight: var(--font-medium) !important;
-  border: none !important;
-  border-radius: var(--radius-full) !important;
-  background: transparent !important;
-  color: var(--neutral-800) !important;
-  outline: none !important;
-  box-sizing: border-box !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control input {
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--space-5) 0 var(--space-12);
+  font-size: var(--text-base);
+  font-family: var(--font-primary);
+  font-weight: var(--font-medium);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--neutral-800);
+  outline: none;
+  box-sizing: border-box;
 }
 
-.leaflet-container .leaflet-control-geosearch input::placeholder {
-  color: var(--neutral-500) !important;
-  font-weight: var(--font-normal) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control input::placeholder {
+  color: var(--neutral-500);
+  font-weight: var(--font-normal);
 }
 
 /* 隱藏搜尋按鈕 */
-.leaflet-container .leaflet-control-geosearch button {
-  display: none !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control button {
+  display: none;
 }
 
 /* 搜尋圖示 */
-.leaflet-container .leaflet-control-geosearch::before {
-  content: "🔍" !important;
-  position: absolute !important;
-  left: var(--space-4) !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  font-size: var(--text-lg) !important;
-  z-index: 1 !important;
-  pointer-events: none !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control::before {
+  content: "🔍";
+  position: absolute;
+  left: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--text-lg);
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* 懸停效果 */
-.leaflet-container .leaflet-control-geosearch:hover {
-  box-shadow: var(--shadow-2xl) !important;
-  transform: translateX(-50%) translateY(-2px) !important;
-  border-color: var(--primary-300) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control:hover {
+  box-shadow: var(--shadow-2xl);
+  transform: translateX(-50%) translateY(-2px);
+  border-color: var(--primary-300);
 }
 
-.leaflet-container .leaflet-control-geosearch:focus-within {
-  border-color: var(--primary-400) !important;
-  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1), var(--shadow-2xl) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control:focus-within {
+  border-color: var(--primary-400);
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1), var(--shadow-2xl);
 }
 
 /* 搜尋結果 */
-.leaflet-container .leaflet-control-geosearch .results {
-  position: absolute !important;
-  top: calc(100% + var(--space-2)) !important;
-  left: 0 !important;
-  right: 0 !important;
-  background: var(--bg-card) !important;
-  backdrop-filter: var(--glass-backdrop) !important;
-  border: 2px solid var(--primary-200) !important;
-  border-radius: var(--radius-2xl) !important;
-  box-shadow: var(--shadow-2xl) !important;
-  max-height: 300px !important;
-  overflow-y: auto !important;
-  z-index: calc(var(--z-dropdown) + 1) !important;
-  display: none !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control .results {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-backdrop);
+  border: 2px solid var(--primary-200);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-2xl);
+  max-height: 300px;
+  overflow-y: auto;
+  z-index: calc(var(--z-dropdown) + 1);
+  display: none;
 }
 
-.leaflet-container .leaflet-control-geosearch .results:not(:empty) {
-  display: block !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control .results:not(:empty) {
+  display: block;
 }
 
-.leaflet-container .leaflet-control-geosearch .results > * {
-  padding: var(--space-3) var(--space-5) !important;
-  font-size: var(--text-base) !important;
-  font-family: var(--font-primary) !important;
-  color: var(--neutral-800) !important;
-  border-bottom: 1px solid var(--neutral-200) !important;
-  cursor: pointer !important;
-  transition: all var(--transition-fast) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control .results > * {
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--text-base);
+  font-family: var(--font-primary);
+  color: var(--neutral-800);
+  border-bottom: 1px solid var(--neutral-200);
+  cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
-.leaflet-container .leaflet-control-geosearch .results > *:hover {
-  background: var(--primary-50) !important;
-  color: var(--primary-700) !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control .results > *:hover {
+  background: var(--primary-50);
+  color: var(--primary-700);
 }
 
-.leaflet-container .leaflet-control-geosearch .results > *:last-child {
-  border-bottom: none !important;
+.leaflet-container .leaflet-control-geosearch.leaflet-control .results > *:last-child {
+  border-bottom: none;
 }
 
 /* ===== 響應式設計 ===== */
@@ -581,19 +608,19 @@
   }
 
   /* 行動版搜尋框 */
-  .leaflet-container .leaflet-control-geosearch {
-    width: 300px !important;
-    height: 44px !important;
-    top: var(--space-4) !important;
+  .leaflet-container .leaflet-control-geosearch.leaflet-control {
+    width: 300px;
+    height: 44px;
+    top: var(--space-4);
   }
 
-  .leaflet-container .leaflet-control-geosearch input {
-    padding: 0 var(--space-4) 0 var(--space-10) !important;
-    font-size: var(--text-sm) !important;
+  .leaflet-container .leaflet-control-geosearch.leaflet-control input {
+    padding: 0 var(--space-4) 0 var(--space-10);
+    font-size: var(--text-sm);
   }
 
-  .leaflet-container .leaflet-control-geosearch::before {
-    left: var(--space-3) !important;
-    font-size: var(--text-base) !important;
+  .leaflet-container .leaflet-control-geosearch.leaflet-control::before {
+    left: var(--space-3);
+    font-size: var(--text-base);
   }
 }

@@ -30,7 +30,7 @@ def fetch_weather_sdk(lat, lon):
         "hourly": hourly_params,
         "daily": ["sunrise", "sunset"],
         "timezone": "Asia/Singapore",
-        "forecast_days": 2
+        "forecast_days": 4
     }
 
     try:
@@ -39,7 +39,7 @@ def fetch_weather_sdk(lat, lon):
     except Exception as e:
         print(f"API Error: {e}")
         # 返回空的結構以避免後續程式崩潰
-        return {"daily": {"sunrise": None, "sunset": None}, "hourly": pd.DataFrame()}
+        return {"daily": [], "hourly": pd.DataFrame()}
 
     # --- 1. 處理 Daily 資料 (日出日落) ---
     taiwan_tz = timezone(timedelta(hours=8))
@@ -48,24 +48,18 @@ def fetch_weather_sdk(lat, lon):
     sunrise_times = daily.Variables(0).ValuesInt64AsNumpy()
     sunset_times = daily.Variables(1).ValuesInt64AsNumpy()
 
-    if sunrise_times.size > 0:
-        # 先建立 UTC 物件
-        utc_sunrise = datetime.fromtimestamp(sunrise_times[0], timezone.utc) 
-        # 轉換時區到 UTC+8
-        today_sunrise = utc_sunrise.astimezone(taiwan_tz) 
-    else:
-        today_sunrise = None
+    daily_data = []
+    for i in range(len(sunrise_times)):
+        utc_sunrise = datetime.fromtimestamp(sunrise_times[i], timezone.utc)
+        today_sunrise = utc_sunrise.astimezone(taiwan_tz)
         
-    if sunset_times.size > 0:
-        utc_sunset = datetime.fromtimestamp(sunset_times[0], timezone.utc)
+        utc_sunset = datetime.fromtimestamp(sunset_times[i], timezone.utc)
         today_sunset = utc_sunset.astimezone(taiwan_tz)
-    else:
-        today_sunset = None
 
-    daily_data = {
-        "sunrise": today_sunrise,
-        "sunset": today_sunset
-    }
+        daily_data.append({
+            "sunrise": today_sunrise,
+            "sunset": today_sunset
+        })
 
     # print(daily_data)
 

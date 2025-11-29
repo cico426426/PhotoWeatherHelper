@@ -1,11 +1,12 @@
 import { useState, useCallback, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl, useMapEvents } from 'react-leaflet';
-import Draggable from 'react-draggable'; // Re-import Draggable
+import Draggable from 'react-draggable';
+import Slider from 'rc-slider';
 import PredictionCard from './PredictionCard';
 import Instructions from './Instructions';
 import SearchControl from './SearchControl';
-import BortleLayer from './BortleLayer'; // 匯入新的圖層元件
-import MapLegend from './MapLegend'; // 匯入圖例元件
+import BortleLayer from './BortleLayer';
+import MapLegend from './MapLegend';
 import './App.css';
 import 'leaflet-geosearch/dist/geosearch.css';
 
@@ -33,7 +34,6 @@ function calculateContentScore(predictionData) {
   }
   
   let score = 0;
-  // Handle both array and object cases
   const prediction = Array.isArray(predictionData) ? predictionData[0] : predictionData;
   
   if (prediction?.level) score += 4;
@@ -46,8 +46,8 @@ function calculateContentScore(predictionData) {
 
 function sortPredictionCards(predictionData) {
   const cards = [
-    { title: "🌇 火燒雲 (日出)", data: predictionData.fire_cloud_sunrise ? [predictionData.fire_cloud_sunrise] : [], key: 'sunrise' },
-    { title: "🌇 火燒雲 (日落)", data: predictionData.fire_cloud_sunset ? [predictionData.fire_cloud_sunset] : [], key: 'sunset' },
+    { title: "🌇 火燒雲 (日出)", data: predictionData.fire_cloud_sunrise || [], key: 'sunrise' },
+    { title: "🌇 火燒雲 (日落)", data: predictionData.fire_cloud_sunset || [], key: 'sunset' },
     { title: "☁️ 雲海", data: predictionData.sea_of_clouds_hourly || [], key: 'clouds' },
     { title: "✨ 星空", data: predictionData.starry_night_hourly || [], key: 'stars' },
     { title: "⭕️ 大氣光學 (日/月暈)", data: predictionData.atmospheric_optics_hourly || [], key: 'optics' },
@@ -57,7 +57,7 @@ function sortPredictionCards(predictionData) {
   return cards.sort((a, b) => {
     const scoreA = calculateContentScore(a.data);
     const scoreB = calculateContentScore(b.data);
-    return scoreB - scoreA; // 降序排列，有內容的優先
+    return scoreB - scoreA;
   });
 }
 
@@ -73,6 +73,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingAlt, setIsFetchingAlt] = useState(false);
   const [isResultsCollapsed, setIsResultsCollapsed] = useState(false);
+  const [time, setTime] = useState(null);
 
   const resultsRef = useRef(null);
 
@@ -83,7 +84,6 @@ function App() {
     setLat(newLat);
     setLon(newLon);
     setMarkerPosition([location.y, location.x]);
-    // Do not setMapPosition here to avoid recentering the map on every click
     setAlt('Fetching...');
     setIsFetchingAlt(true);
 
@@ -99,7 +99,6 @@ function App() {
       .finally(() => setIsFetchingAlt(false));
   }, []);
 
-  // --- Restored Prediction Fetching Logic ---
   const handleFetchPrediction = () => {
     const newLat = parseFloat(lat);
     const newLon = parseFloat(lon);
@@ -130,6 +129,23 @@ function App() {
         setIsLoading(false);
       });
   };
+  
+  const marks = {};
+  if (predictionData) {
+    const dates = predictionData.sunrise.map(s => s.split(' ')[0]);
+    dates.forEach((date, i) => {
+      if (i === 0) {
+        marks[i * 24] = ` ${date}`;
+      } else if (i === dates.length - 1) {
+        marks[i * 24] = `${date} `;
+      } else {
+        marks[i * 24] = date;
+      }
+      marks[i * 24 + 6] = '06:00';
+      marks[i * 24 + 12] = '12:00';
+      marks[i * 24 + 18] = '18:00';
+    });
+  }
 
   return (
     <div className="App">
@@ -165,10 +181,10 @@ function App() {
           <div ref={resultsRef} className={`results-container ${predictionData ? 'visible' : ''} ${isResultsCollapsed ? 'collapsed' : ''}`}>
             <div className="results-header">
               <h3 className="results-title">📊 預測結果</h3>
-              {predictionData && (
+              {predictionData && predictionData.sunrise && predictionData.sunrise.length > 0 && (
                 <div className="sun-info">
-                  <span>☀️ 日出: {predictionData.sunrise.split(' ')[1]}</span>
-                  <span>🌅 日落: {predictionData.sunset.split(' ')[1]}</span>
+                  <span>☀️ 日出: {predictionData.sunrise[0].split(' ')[1]}</span>
+                  <span>🌅 日落: {predictionData.sunset[0].split(' ')[1]}</span>
                 </div>
               )}
               <button 
@@ -183,14 +199,29 @@ function App() {
             <div className="results-content">
               {isLoading && <p>Loading results...</p>}
               {predictionData && (
-                <div className="prediction-cards-container">
-                  {sortPredictionCards(predictionData).map((card) => (
-                    <PredictionCard 
-                      key={card.key}
-                      title={card.title} 
-                      data={card.data} 
-                    />
-                  ))}
+                <div className="prediction-controls">
+                  {predictionData.sunrise && predictionData.sunrise.length > 0 && (
+                    <div className="slider-container">
+                      <Slider
+                        min={0}
+                        max={24 * (predictionData.sunrise.length - 1)}
+                        defaultValue={0}
+                        marks={marks}
+                        step={6}
+                        onChange={val => setTime(val)}
+                      />
+                    </div>
+                  )}
+                  <div className="prediction-cards-container">
+                    {sortPredictionCards(predictionData).map((card) => (
+                      <PredictionCard 
+                        key={card.key}
+                        title={card.title} 
+                        data={card.data} 
+                        time={time}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

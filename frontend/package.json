@@ -12,8 +12,10 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "leaflet-geosearch": "^4.2.2",
+    "rc-slider": "^11.1.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-draggable": "^4.5.0",
     "react-leaflet": "^5.0.0"
   },
   "devDependencies": {

@@ -26,11 +26,10 @@ def apply_safety_checks(row, score, reasons):
     return score, reasons
 
 class PhotoWeatherHelper:
-    def _calculate_glow_prob(self, weather_data: Dict[str, Any], event_type: str) -> FireCloudOutput:
-        df = weather_data['hourly']
-        target_dt_utc = weather_data['daily']['sunrise' if event_type == "Sunrise" else 'sunset']
+    def _calculate_glow_prob(self, hourly_df: pd.DataFrame, daily_data: Dict[str, Any], event_type: str) -> FireCloudOutput:
+        target_dt_utc = daily_data['sunrise' if event_type == "Sunrise" else 'sunset']
 
-        if df.empty or not target_dt_utc:
+        if hourly_df.empty or not target_dt_utc:
             return FireCloudOutput(
                 type=f"{event_type} Glow",
                 datetime="N/A",
@@ -39,7 +38,7 @@ class PhotoWeatherHelper:
             )
 
         # Ensure we don't get SettingWithCopyWarning
-        df = df.copy()
+        df = hourly_df.copy()
         df['time_diff'] = (df['time'] - target_dt_utc).abs()
         target_row = df.loc[df['time_diff'].idxmin()]
         
@@ -222,27 +221,28 @@ class PhotoWeatherHelper:
 
     def get_full_prediction(self, lat: float, lon: float, alt: float) -> FullPredictionResponse:
         weather_data = fetch_weather_sdk(lat, lon)
-        
-        sunrise_glow = self._calculate_glow_prob(weather_data, "Sunrise")
-        sunset_glow = self._calculate_glow_prob(weather_data, "Sunset")
+        hourly_df = weather_data['hourly']
+
+        sunrise_glows, sunset_glows = [], []
+        sunrise_times, sunset_times = [], []
+
+        for daily in weather_data['daily']:
+            sunrise_glows.append(self._calculate_glow_prob(hourly_df, daily, "Sunrise"))
+            sunset_glows.append(self._calculate_glow_prob(hourly_df, daily, "Sunset"))
+            sunrise_times.append(daily['sunrise'].astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if daily['sunrise'] else "N/A")
+            sunset_times.append(daily['sunset'].astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if daily['sunset'] else "N/A")
+
         sea_of_clouds = self._calculate_sea_of_clouds_prob(weather_data, alt)
         starry_night = self._calculate_star_night_prob(weather_data)
         halo = self._calculate_halo_prob(weather_data)
         iridescent_cloud = self._calculate_iridescent_cloud_prob(weather_data)
 
-        daily_info = weather_data.get('daily', {})
-        sunrise_dt = daily_info.get('sunrise')
-        sunset_dt = daily_info.get('sunset')
-
-        sunrise_str = sunrise_dt.astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if sunrise_dt else "N/A"
-        sunset_str = sunset_dt.astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if sunset_dt else "N/A"
-
         return FullPredictionResponse(
             location=f"Lat: {lat}, Lon: {lon}, Alt: {alt}m",
-            sunrise=sunrise_str,
-            sunset=sunset_str,
-            fire_cloud_sunrise=sunrise_glow,
-            fire_cloud_sunset=sunset_glow,
+            sunrise=sunrise_times,
+            sunset=sunset_times,
+            fire_cloud_sunrise=sunrise_glows,
+            fire_cloud_sunset=sunset_glows,
             sea_of_clouds_hourly=sea_of_clouds,
             starry_night_hourly=starry_night,
             atmospheric_optics_hourly=halo,

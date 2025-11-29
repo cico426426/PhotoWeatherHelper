@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './PredictionCard.css';
 
-const PredictionCard = ({ title, data }) => {
+const PredictionCard = ({ title, data, time }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const toggleCollapse = () => {
@@ -22,12 +22,22 @@ const PredictionCard = ({ title, data }) => {
     );
   }
 
-  const bestPrediction = data.reduce((max, current) => 
+  let bestPrediction = data.reduce((max, current) => 
     (current.score > max.score ? current : max), data[0]
   );
 
+  if (time) {
+    const currentDate = new Date(data[0].datetime);
+    currentDate.setHours(time);
+    const selectedTime = currentDate.getTime();
+    const prediction = data.find(d => new Date(d.datetime).getTime() === selectedTime);
+    if (prediction) {
+      bestPrediction = prediction;
+    }
+  }
+
   return (
-    <div className={`prediction-card ${isCollapsed ? 'collapsed' : ''}`} data-level={bestPrediction.level}>
+    <div className={`prediction-card ${isCollapsed ? 'collapsed' : ''} ${time && bestPrediction.score > 0 ? 'highlighted' : ''}`} data-level={bestPrediction.level}>
       <h3 onClick={toggleCollapse}>
         {title}
         <span className="toggle-icon">▼</span>

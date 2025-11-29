@@ -61,10 +61,10 @@ class IridescentCloudOutput(BaseModel):
 class FullPredictionResponse(BaseModel):
     """主 API 回應模型：包含所有五種預測結果"""
     location: str = Field(description="查詢的經緯度和海拔高度")
-    sunrise: str = Field(description="當地日出時間 (YYYY-MM-DD HH:MM)")
-    sunset: str = Field(description="當地日落時間 (YYYY-MM-DD HH:MM)")
-    fire_cloud_sunrise: FireCloudOutput
-    fire_cloud_sunset: FireCloudOutput
+    sunrise: List[str] = Field(description="當地日出時間 (YYYY-MM-DD HH:MM)")
+    sunset: List[str] = Field(description="當地日落時間 (YYYY-MM-DD HH:MM)")
+    fire_cloud_sunrise: List[FireCloudOutput]
+    fire_cloud_sunset: List[FireCloudOutput]
     sea_of_clouds_hourly: List[SeaOfCloudsItem]
     starry_night_hourly: List[StarNightItem]
     atmospheric_optics_hourly: List[HaloOutput]
