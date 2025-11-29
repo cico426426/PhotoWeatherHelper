@@ -1279,7 +1279,7 @@ wheels = [
 ]
 
 [[package]]
-name = "photoweatheragent"
+name = "photo-weather-helper"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

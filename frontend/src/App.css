@@ -1,77 +1,599 @@
-:root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  color-scheme: light;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+/* 匯入新的設計系統 */
+@import './styles/globals.css';
+@import './styles/components/buttons.css';
+@import './styles/components/inputs.css';
+@import './styles/components/cards.css';
 
-  /* Search Box CSS Variables */
-  --search-primary: #007bff;
-  --search-hover: #0056b3;
-  --search-focus: #4dabf7;
-  --search-border: #dee2e6;
-  --search-shadow: rgba(0, 0, 0, 0.1);
-  --search-shadow-hover: rgba(0, 0, 0, 0.2);
-  --search-shadow-focus: rgba(77, 171, 247, 0.3);
-  --search-text: #343a40;
-  --search-placeholder: #868e96;
-  --search-background: #ffffff;
-  --search-radius: 20px;
+/* ===== 應用程式主要佈局 ===== */
 
-  /* Search Box Dimensions */
-  --search-width-desktop: 450px;
-  --search-height-desktop: 48px;
-  --search-width-tablet: 380px;
-  --search-height-tablet: 46px;
-  --search-width-mobile: 300px;
-  --search-height-mobile: 44px;
-
-  /* 美化變數 */
-  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  --card-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.15);
-  --border-radius: 16px;
-  --text-primary: #2d3748;
-  --text-secondary: #4a5568;
-}
-
-body,
 #root {
   margin: 0;
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
 }
-
-@import './MapLegend.css';
 
 .App {
-  display: flex;
-  flex-direction: column; /* 讓 main-content 和 results-container 垂直排列 */
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  background-color: #1a1a1a;
-  color: #e0e0e0;
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  grid-template-rows: 1fr; /* Single row, full height */
+  grid-template-areas: "sidebar map";
+  height: 100vh; /* Fixed viewport height */
+  width: 100%;
+  background: var(--bg-primary);
+  color: var(--neutral-800);
+  font-family: var(--font-primary);
+  overflow: hidden; /* Prevent scrolling on the body */
 }
 
-.main-content {
-  display: flex;
-  flex-grow: 1; /* 佔據 App 剩餘的所有空間 */
-  height: 100%; /* 確保高度填滿 */
-  overflow: hidden; /* 防止內部滾動 */
-}
-
+/* ===== 側邊欄樣式 ===== */
 .sidebar {
-  width: 380px;
-  flex-shrink: 0;
-  background-color: #242424;
-  padding: 20px;
+  grid-area: sidebar;
+  background: var(--bg-overlay);
+  backdrop-filter: var(--glass-backdrop);
+  padding: var(--space-8);
   overflow-y: auto;
-  border-right: 1px solid #333;
+  border-right: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
   display: flex;
   flex-direction: column;
+  gap: var(--space-8);
+  position: relative;
+  min-height: 0; /* 確保在 flex/grid 佈局中可以正確縮小 */
 }
 
+.sidebar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary-500), var(--accent-500));
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* ===== 應用標題 ===== */
+.App-header {
+  text-align: center;
+  margin-bottom: var(--space-2);
+}
+
+.App-header h1 {
+  font-size: var(--text-4xl);
+  font-weight: var(--font-extrabold);
+  background: linear-gradient(135deg, var(--primary-600), var(--accent-600));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+  letter-spacing: -0.02em;
+  position: relative;
+  line-height: var(--leading-tight);
+}
+
+.App-header h1::after {
+  content: '🌤️';
+  position: absolute;
+  right: -50px;
+  top: -8px;
+  font-size: var(--text-3xl);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+/* ===== 輸入表單樣式 ===== */
+.input-form {
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-backdrop);
+  padding: var(--space-8);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--glass-shadow);
+  transition: all var(--transition-slow);
+  position: relative;
+  overflow: hidden;
+}
+
+.input-form::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--primary-300), transparent);
+  opacity: 0.6;
+}
+
+.input-form:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px 0 rgba(31, 38, 135, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.input-form h2 {
+  margin-top: 0;
+  margin-bottom: var(--space-6);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--neutral-900);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input-form h2::before {
+  content: '📍';
+  font-size: var(--text-xl);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+}
+
+.input-form p {
+  font-size: var(--text-sm) !important;
+  color: var(--neutral-600) !important;
+  margin-top: calc(-1 * var(--space-4)) !important;
+  margin-bottom: var(--space-6) !important;
+  font-style: italic;
+  line-height: var(--leading-relaxed);
+}
+
+/* ===== 輸入群組樣式 ===== */
+.input-group {
+  margin-bottom: var(--space-5);
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+  color: var(--neutral-700);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.input-group input {
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 2px solid var(--primary-100);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--neutral-800);
+  box-sizing: border-box;
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  transition: all var(--transition-normal);
+  backdrop-filter: blur(4px);
+  box-shadow: var(--shadow-sm);
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: var(--primary-400);
+  background: rgba(255, 255, 255, 1);
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1), var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.input-group input:disabled,
+.input-group input[readonly] {
+  background: var(--neutral-100);
+  border-color: var(--neutral-200);
+  color: var(--neutral-500);
+  cursor: not-allowed;
+}
+
+/* ===== 提交按鈕樣式 ===== */
+.submit-button {
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  cursor: pointer;
+  border-radius: var(--radius-xl);
+  border: none;
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
+  color: white;
+  transition: all var(--transition-normal);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: var(--shadow-primary);
+  position: relative;
+  overflow: hidden;
+}
+
+.submit-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left var(--transition-slow);
+}
+
+.submit-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-primary-lg);
+  background: linear-gradient(135deg, var(--primary-600), var(--primary-700));
+}
+
+.submit-button:hover:not(:disabled)::before {
+  left: 100%;
+}
+
+.submit-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: var(--shadow-primary);
+}
+
+.submit-button:disabled {
+  background: linear-gradient(135deg, var(--neutral-400), var(--neutral-500));
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/* ===== 地圖面板樣式 ===== */
 .map-panel {
-  flex-grow: 1;
+  grid-area: map;
   height: 100%;
   position: relative;
+  border-radius: 0 var(--radius-3xl) 0 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.05);
+}
+
+/* ===== 結果容器樣式 ===== */
+:root {
+  --results-collapsed-height: 85px; /* Define as CSS variable */
+}
+
+.leaflet-container .leaflet-control-container {
+  z-index: 1001; /* Ensure Leaflet controls are above results container */
+}
+
+.results-container {
+  position: absolute;
+  bottom: calc(var(--results-collapsed-height) + var(--space-6)); /* Adjust bottom to clear legend */
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 2 * var(--space-6));
+  max-width: 1600px; /* Limit max width for very large screens */
+  z-index: 1000; /* Ensure it's on top of the map */
+  background: var(--bg-overlay);
+  backdrop-filter: var(--glass-backdrop);
+  padding: var(--space-6);
+  border-top: 4px solid;
+  border-image: linear-gradient(90deg, var(--primary-500), var(--accent-500)) 1;
+  box-shadow: 0 -8px 32px rgba(31, 38, 135, 0.1);
+  overflow-y: hidden; /* 隱藏垂直滾動 */
+  transition: all var(--transition-slower);
+  display: flex; /* 讓子元素可以 flex */
+  flex-direction: column;
+  pointer-events: none; /* Allow click-through when no data */
+  opacity: 0;
+  border-radius: var(--radius-2xl);
+}
+
+.results-container.visible {
+  pointer-events: auto; /* Enable interaction when visible */
+  opacity: 1;
+  bottom: var(--space-6); /* Reset bottom when visible to its original position */
+}
+
+/* ===== 結果標題列 ===== */
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 var(--space-4) 0;
+  border-bottom: 2px solid var(--primary-100);
+  margin-bottom: var(--space-5);
+  flex-shrink: 0; /* 防止標題被壓縮 */
+  position: relative; /* For absolute positioning of sun-info */
+}
+
+.results-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--neutral-900);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sun-info {
+  display: flex;
+  gap: var(--space-6);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--neutral-700);
+  background: var(--primary-50);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--primary-100);
+}
+
+.sun-info span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ===== 收合按鈕 ===== */
+.collapse-button {
+  background: var(--primary-100);
+  border: 2px solid var(--primary-200);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-base);
+  color: var(--primary-700);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  font-weight: var(--font-semibold);
+}
+
+.collapse-button:hover {
+  background: var(--primary-200);
+  border-color: var(--primary-300);
+  color: var(--primary-800);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.collapse-button:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-md);
+}
+
+/* ===== 結果內容 ===== */
+.results-content {
+  transition: all var(--transition-slower);
+  overflow-x: auto; /* 啟用水平滾動 */
+  flex-grow: 1;
+  display: flex;
+  padding-bottom: var(--space-4); /* 增加底部空間給滾動條 */
+}
+
+/* ===== 收合狀態 ===== */
+.results-container.collapsed {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+  max-height: var(--results-collapsed-height); /* 使用變數 */
+}
+
+.results-container.collapsed .results-content {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  max-height: 0;
+}
+
+/* ===== 預測卡片容器 ===== */
+.prediction-cards-container {
+  display: flex;
+  gap: var(--space-6); /* 增加卡片間距 */
+  flex-grow: 1;
+}
+
+
+.prediction-cards-container .prediction-card {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+/* ===== 載入狀態 ===== */
+.results-container p {
+  text-align: center;
+  color: var(--neutral-600);
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+  padding: var(--space-10) var(--space-5);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* ===== 自定義滾動條 ===== */
+.results-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.results-container::-webkit-scrollbar-track {
+  background: var(--neutral-100);
+  border-radius: var(--radius-full);
+}
+
+.results-container::-webkit-scrollbar-thumb {
+  background: var(--primary-300);
+  border-radius: var(--radius-full);
+  transition: background var(--transition-normal);
+}
+
+.results-container::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-400);
+}
+
+/* ===== 搜尋控制項樣式 ===== */
+.leaflet-container .leaflet-control-geosearch {
+  position: absolute !important;
+  top: var(--space-5) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: var(--z-dropdown) !important;
+  border: 2px solid var(--primary-200) !important;
+  border-radius: var(--radius-full) !important;
+  box-shadow: var(--shadow-xl) !important;
+  background: var(--bg-card) !important;
+  backdrop-filter: var(--glass-backdrop) !important;
+  width: 450px !important;
+  height: 48px !important;
+  transition: all var(--transition-normal) !important;
+}
+
+.leaflet-container .leaflet-control-geosearch form {
+  height: 100% !important;
+  position: relative !important;
+  border-radius: var(--radius-full) !important;
+}
+
+.leaflet-container .leaflet-control-geosearch input {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 var(--space-5) 0 var(--space-12) !important;
+  font-size: var(--text-base) !important;
+  font-family: var(--font-primary) !important;
+  font-weight: var(--font-medium) !important;
+  border: none !important;
+  border-radius: var(--radius-full) !important;
+  background: transparent !important;
+  color: var(--neutral-800) !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+.leaflet-container .leaflet-control-geosearch input::placeholder {
+  color: var(--neutral-500) !important;
+  font-weight: var(--font-normal) !important;
+}
+
+/* 隱藏搜尋按鈕 */
+.leaflet-container .leaflet-control-geosearch button {
+  display: none !important;
+}
+
+/* 搜尋圖示 */
+.leaflet-container .leaflet-control-geosearch::before {
+  content: "🔍" !important;
+  position: absolute !important;
+  left: var(--space-4) !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  font-size: var(--text-lg) !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+
+/* 懸停效果 */
+.leaflet-container .leaflet-control-geosearch:hover {
+  box-shadow: var(--shadow-2xl) !important;
+  transform: translateX(-50%) translateY(-2px) !important;
+  border-color: var(--primary-300) !important;
+}
+
+.leaflet-container .leaflet-control-geosearch:focus-within {
+  border-color: var(--primary-400) !important;
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.1), var(--shadow-2xl) !important;
+}
+
+/* 搜尋結果 */
+.leaflet-container .leaflet-control-geosearch .results {
+  position: absolute !important;
+  top: calc(100% + var(--space-2)) !important;
+  left: 0 !important;
+  right: 0 !important;
+  background: var(--bg-card) !important;
+  backdrop-filter: var(--glass-backdrop) !important;
+  border: 2px solid var(--primary-200) !important;
+  border-radius: var(--radius-2xl) !important;
+  box-shadow: var(--shadow-2xl) !important;
+  max-height: 300px !important;
+  overflow-y: auto !important;
+  z-index: calc(var(--z-dropdown) + 1) !important;
+  display: none !important;
+}
+
+.leaflet-container .leaflet-control-geosearch .results:not(:empty) {
+  display: block !important;
+}
+
+.leaflet-container .leaflet-control-geosearch .results > * {
+  padding: var(--space-3) var(--space-5) !important;
+  font-size: var(--text-base) !important;
+  font-family: var(--font-primary) !important;
+  color: var(--neutral-800) !important;
+  border-bottom: 1px solid var(--neutral-200) !important;
+  cursor: pointer !important;
+  transition: all var(--transition-fast) !important;
+}
+
+.leaflet-container .leaflet-control-geosearch .results > *:hover {
+  background: var(--primary-50) !important;
+  color: var(--primary-700) !important;
+}
+
+.leaflet-container .leaflet-control-geosearch .results > *:last-child {
+  border-bottom: none !important;
+}
+
+/* ===== 響應式設計 ===== */
+@media (max-width: 768px) {
+  .App {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: 
+      "sidebar"
+      "map"
+      "results";
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: 0;
+    padding: var(--space-6);
+    max-height: 40vh; /* 在行動裝置上限制最大高度以啟用滾動 */
+  }
+
+  .map-panel {
+    border-radius: 0;
+  }
+
+  .App-header h1 {
+    font-size: var(--text-3xl);
+  }
+
+  .App-header h1::after {
+    right: -35px;
+    font-size: var(--text-2xl);
+  }
+
+  .results-container {
+    padding: var(--space-4);
+  }
+
+  .prediction-cards-container {
+    flex-direction: column;
+    min-width: auto;
+  }
+
+  .prediction-cards-container .prediction-card {
+    min-width: auto;
+    max-width: none;
+  }
+
+  /* 行動版搜尋框 */
+  .leaflet-container .leaflet-control-geosearch {
+    width: 300px !important;
+    height: 44px !important;
+    top: var(--space-4) !important;
+  }
+
+  .leaflet-container .leaflet-control-geosearch input {
+    padding: 0 var(--space-4) 0 var(--space-10) !important;
+    font-size: var(--text-sm) !important;
+  }
+
+  .leaflet-container .leaflet-control-geosearch::before {
+    left: var(--space-3) !important;
+    font-size: var(--text-base) !important;
+  }
 }

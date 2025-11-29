@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl, useMapEvents } from 'react-leaflet';
 import PredictionCard from './PredictionCard';
 import Instructions from './Instructions';
@@ -32,7 +32,8 @@ function calculateContentScore(predictionData) {
   }
   
   let score = 0;
-  const prediction = predictionData[0]; // 取第一個預測資料
+  // Handle both array and object cases
+  const prediction = Array.isArray(predictionData) ? predictionData[0] : predictionData;
   
   if (prediction?.level) score += 4;
   if (prediction?.datetime) score += 3;
@@ -44,7 +45,8 @@ function calculateContentScore(predictionData) {
 
 function sortPredictionCards(predictionData) {
   const cards = [
-    { title: "🌇 火燒雲 (日落)", data: predictionData.sunset_glow_hourly ? [predictionData.fire_cloud_sunset] : [], key: 'sunset' },
+    { title: "🌇 火燒雲 (日出)", data: predictionData.fire_cloud_sunrise ? [predictionData.fire_cloud_sunrise] : [], key: 'sunrise' },
+    { title: "🌇 火燒雲 (日落)", data: predictionData.fire_cloud_sunset ? [predictionData.fire_cloud_sunset] : [], key: 'sunset' },
     { title: "☁️ 雲海", data: predictionData.sea_of_clouds_hourly || [], key: 'clouds' },
     { title: "✨ 星空", data: predictionData.starry_night_hourly || [], key: 'stars' },
     { title: "⭕️ 大氣光學 (日/月暈)", data: predictionData.atmospheric_optics_hourly || [], key: 'optics' },
@@ -70,6 +72,8 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingAlt, setIsFetchingAlt] = useState(false);
   const [isResultsCollapsed, setIsResultsCollapsed] = useState(false);
+
+  const resultsRef = useRef(null);
 
   const handleLocationSelected = useCallback((location) => {
     const newLat = location.y.toFixed(5);
@@ -128,66 +132,66 @@ function App() {
 
   return (
     <div className="App">
-      <div className="main-content">
-        <div className="sidebar">
-          <header className="App-header"><h1>Photo Weather Helper</h1></header>
-          <Instructions />
-          <div className="input-form">
-            <h2>Select Location</h2>
-            <p style={{fontSize: '0.9rem', color: '#6c757d', marginTop: '-10px', marginBottom: '20px'}}>
-              Use the search bar or click on the map to select a location.
-            </p>
-            <div className="input-group"><label htmlFor="lat">Latitude</label><input id="lat" type="text" value={lat} onChange={(e) => setLat(e.target.value)} /></div>
-            <div className="input-group"><label htmlFor="lon">Longitude</label><input id="lon" type="text" value={lon} onChange={(e) => setLon(e.target.value)} /></div>
-            <div className="input-group"><label htmlFor="alt">Altitude (meters)</label><input id="alt" type="text" value={alt} onChange={(e) => setAlt(e.target.value)} readOnly={isFetchingAlt} /></div>
-            <button onClick={handleFetchPrediction} className="submit-button" disabled={isLoading || isFetchingAlt}>
-              {isLoading ? 'Loading...' : 'Get Prediction'}
-            </button>
-          </div>
-        </div>
-        <div className="map-panel">
-          <MapContainer center={mapPosition} zoom={7} style={{ height: '100%', width: '100%' }}>
-            <SearchControl onLocationSelected={handleLocationSelected} />
-            <ChangeView center={mapPosition} zoom={7} />
-            <MapEvents onLocationSelected={handleLocationSelected} />
-            <LayersControl position="topright">
-              <LayersControl.BaseLayer checked name="Dark Mode"><TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution='&copy; OpenStreetMap &copy; CARTO' /></LayersControl.BaseLayer>
-              <LayersControl.BaseLayer name="Street Map"><TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' /></LayersControl.BaseLayer>
-            </LayersControl>
-            <BortleLayer opacity={0.8} />
-            <MapLegend />
-            {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
-          </MapContainer>
+      <div className="sidebar">
+        <header className="App-header"><h1>Photo Weather Helper</h1></header>
+        <Instructions />
+        <div className="input-form">
+          <h2>Select Location</h2>
+          <p>Use the search bar or click on the map to select a location.</p>
+          <div className="input-group"><label htmlFor="lat">Latitude</label><input id="lat" type="text" value={lat} onChange={(e) => setLat(e.target.value)} /></div>
+          <div className="input-group"><label htmlFor="lon">Longitude</label><input id="lon" type="text" value={lon} onChange={(e) => setLon(e.target.value)} /></div>
+          <div className="input-group"><label htmlFor="alt">Altitude (meters)</label><input id="alt" type="text" value={alt} onChange={(e) => setAlt(e.target.value)} readOnly={isFetchingAlt} /></div>
+          <button onClick={handleFetchPrediction} className="submit-button" disabled={isLoading || isFetchingAlt}>
+            {isLoading ? 'Loading...' : 'Get Prediction'}
+          </button>
         </div>
       </div>
       
-      <div className={`results-container ${isResultsCollapsed ? 'collapsed' : ''}`}>
-        {/* 標題列與收合按鈕 */}
-        <div className="results-header">
-          <h3 className="results-title">📊 預測結果</h3>
-          <button 
-            className="collapse-button"
-            onClick={() => setIsResultsCollapsed(!isResultsCollapsed)}
-            aria-label={isResultsCollapsed ? '展開結果面板' : '收合結果面板'}
-          >
-            {isResultsCollapsed ? '▲' : '▼'}
-          </button>
-        </div>
-        
-        {/* 結果內容 */}
-        <div className="results-content">
-          {isLoading && <p>Loading results...</p>}
-          {predictionData && (
-            <div className="prediction-cards-container">
-              {sortPredictionCards(predictionData).map((card) => (
-                <PredictionCard 
-                  key={card.key}
-                  title={card.title} 
-                  data={card.data} 
-                />
-              ))}
-            </div>
-          )}
+      <div className="map-panel">
+        <MapContainer center={mapPosition} zoom={7} style={{ height: '100%', width: '100%' }}>
+          <SearchControl onLocationSelected={handleLocationSelected} />
+          <ChangeView center={mapPosition} zoom={7} />
+          <MapEvents onLocationSelected={handleLocationSelected} />
+          <LayersControl position="topright">
+            <LayersControl.BaseLayer checked name="Dark Mode"><TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution='&copy; OpenStreetMap &copy; CARTO' /></LayersControl.BaseLayer>
+            <LayersControl.BaseLayer name="Street Map"><TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' /></LayersControl.BaseLayer>
+          </LayersControl>
+          <BortleLayer opacity={0.8} />
+          <MapLegend />
+          {markerPosition && <Marker position={markerPosition}><Popup>Lat: {lat}, Lon: {lon}</Popup></Marker>}
+        </MapContainer>
+        <div ref={resultsRef} className={`results-container ${predictionData ? 'visible' : ''} ${isResultsCollapsed ? 'collapsed' : ''}`}>
+          <div className="results-header">
+            <h3 className="results-title">📊 預測結果</h3>
+            {predictionData && (
+              <div className="sun-info">
+                <span>☀️ 日出: {predictionData.sunrise.split(' ')[1]}</span>
+                <span>🌅 日落: {predictionData.sunset.split(' ')[1]}</span>
+              </div>
+            )}
+            <button 
+              className="collapse-button"
+              onClick={() => setIsResultsCollapsed(!isResultsCollapsed)}
+              aria-label={isResultsCollapsed ? '展開結果面板' : '收合結果面板'}
+            >
+              {isResultsCollapsed ? '▲' : '▼'}
+            </button>
+          </div>
+          
+          <div className="results-content">
+            {isLoading && <p>Loading results...</p>}
+            {predictionData && (
+              <div className="prediction-cards-container">
+                {sortPredictionCards(predictionData).map((card) => (
+                  <PredictionCard 
+                    key={card.key}
+                    title={card.title} 
+                    data={card.data} 
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
