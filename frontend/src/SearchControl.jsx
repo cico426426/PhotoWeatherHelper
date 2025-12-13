@@ -5,17 +5,15 @@ import { searchTaiwanLandmarks } from './TaiwanSearchProvider';
 import 'leaflet-geosearch/dist/geosearch.css';
 
 // 自定義台灣搜尋提供商
-class TaiwanSearchProvider extends OpenStreetMapProvider {
+class CustomTaiwanSearchProvider {
   async search({ query }) {
-    // 1. 先搜尋預定義的台灣地標
-    const landmarkResults = searchTaiwanLandmarks(query);
-    if (landmarkResults.length > 0) {
-      return landmarkResults;
-    }
+    // 直接使用更新後的 searchTaiwanLandmarks 函數，它會回傳 Promise
+    return await searchTaiwanLandmarks(query);
+  }
 
-    // 2. 如果沒有地標結果，使用 OSM 搜尋但加上台灣關鍵字
-    const taiwanQuery = `${query} 台灣`;
-    return await super.search({ query: taiwanQuery });
+  // leaflet-geosearch 需要的 `getParamString` 方法，即使我們不用
+  getParamString(params) {
+    return new OpenStreetMapProvider().getParamString(params);
   }
 }
 
@@ -23,16 +21,8 @@ const SearchControl = ({ onLocationSelected }) => {
   const map = useMap();
 
   useEffect(() => {
-    const provider = new TaiwanSearchProvider({
-      params: {
-        'accept-language': 'zh-TW,zh;q=0.9,en;q=0.8',
-        countrycodes: 'tw',
-        bounded: 1,
-        viewbox: '119.3,21.9,122.0,25.3',
-        addressdetails: 1,
-        limit: 8,
-      },
-    });
+    // 移除 OpenStreetMapProvider 的複雜參數，因為我們的 API 不需要它們
+    const provider = new CustomTaiwanSearchProvider();
 
     const searchControl = new GeoSearchControl({
       provider: provider,
@@ -51,14 +41,16 @@ const SearchControl = ({ onLocationSelected }) => {
     map.addControl(searchControl);
 
     const onResult = (e) => {
+      // e.location 結構為 { x, y, label, raw }
       onLocationSelected(e.location);
     };
 
     map.on('geosearch/showlocation', onResult);
 
+    // 清理函數
     return () => {
       map.removeControl(searchControl);
-      map.off('geosearch/showlocation', onResult);
+      map.off('geoseosearch/showlocation', onResult); // 修正事件名稱
     };
   }, [map, onLocationSelected]);
 

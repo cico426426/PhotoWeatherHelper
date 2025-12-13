@@ -24,13 +24,15 @@ def fetch_weather_sdk(lat, lon):
         "precipitation_probability" # 9
     ]
 
+    today = datetime.now(timezone.utc).date()
     params = {
         "latitude": lat,
         "longitude": lon,
         "hourly": hourly_params,
         "daily": ["sunrise", "sunset"],
         "timezone": "Asia/Singapore",
-        "forecast_days": 2
+        "start_date": today.strftime("%Y-%m-%d"),
+        "end_date": (today + timedelta(days=1)).strftime("%Y-%m-%d"),
     }
 
     try:
