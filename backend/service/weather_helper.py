@@ -3,7 +3,7 @@ import pandas as pd
 from typing import Dict, Any, List
 from ..helper.open_meteo_helper import fetch_weather_sdk
 from ..models import (
-    FireCloudOutput, RawData, SeaOfCloudsItem, StarNightItem, HaloOutput, IridescentCloudOutput, FullPredictionResponse
+    FireCloudOutput, RawData, SeaOfCloudsItem, StarNightItem, HaloOutput, IridescentCloudOutput, FullPredictionResponse, DailyInfo
 )
 
 TAIWAN_TZ = timezone(timedelta(hours=8))
@@ -26,11 +26,8 @@ def apply_safety_checks(row, score, reasons):
     return score, reasons
 
 class PhotoWeatherHelper:
-    def _calculate_glow_prob(self, weather_data: Dict[str, Any], event_type: str) -> FireCloudOutput:
-        df = weather_data['hourly']
-        target_dt_utc = weather_data['daily']['sunrise' if event_type == "Sunrise" else 'sunset']
-
-        if df.empty or not target_dt_utc:
+    def _calculate_glow_prob(self, hourly_df: pd.DataFrame, target_dt_utc: datetime, event_type: str) -> FireCloudOutput:
+        if hourly_df.empty or not target_dt_utc:
             return FireCloudOutput(
                 type=f"{event_type} Glow",
                 datetime="N/A",
@@ -38,38 +35,31 @@ class PhotoWeatherHelper:
                 raw_data=RawData(high=-1, low=-1, vis=-1)
             )
 
-        # Ensure we don't get SettingWithCopyWarning
-        df = df.copy()
+        df = hourly_df.copy()
+        target_dt_utc = target_dt_utc.astimezone(timezone.utc) if target_dt_utc.tzinfo else target_dt_utc.replace(tzinfo=timezone.utc)
+        
         df['time_diff'] = (df['time'] - target_dt_utc).abs()
         target_row = df.loc[df['time_diff'].idxmin()]
         
-        score = 0
-        reasons = []
+        score, reasons = 0, []
 
         total_upper = target_row['high_cloud'] + target_row['mid_cloud']
         if 30 <= total_upper <= 80:
-            score += 50
-            reasons.append("高空雲量適中")
+            score += 50; reasons.append("高空雲量適中")
         elif total_upper > 80:
-            score += 20
-            reasons.append("高空雲稍厚")
+            score += 20; reasons.append("高空雲稍厚")
         else:
-            score += 25
-            reasons.append("微量高空雲")
+            score += 25; reasons.append("微量高空雲")
 
         if target_row['low_cloud'] < 15:
-            score += 30
-            reasons.append("光路通暢")
+            score += 30; reasons.append("光路通暢")
         elif target_row['low_cloud'] < 50:
-            score += 10
-            reasons.append("低空有雲")
+            score += 10; reasons.append("低空有雲")
         else:
-            score -= 20
-            reasons.append("低空擋光")
+            score -= 20; reasons.append("低空擋光")
 
         if target_row['visibility'] > 20000:
-            score += 20
-            reasons.append("極通透")
+            score += 20; reasons.append("極通透")
         elif target_row['visibility'] > 10000:
             score += 10
 
@@ -97,11 +87,9 @@ class PhotoWeatherHelper:
 
             score, reasons = 0, []
             if alt > cloud_base_height + 200:
-                score += 40
-                reasons.append(f"✅ 雲底低於觀測點 ({int(cloud_base_height)}m)")
+                score += 40; reasons.append(f"✅ 雲底低於觀測點 ({int(cloud_base_height)}m)")
             else:
-                score += 10
-                reasons.append(f"⚠️ 雲底接近觀測點 ({int(cloud_base_height)}m)")
+                score += 10; reasons.append(f"⚠️ 雲底接近觀測點 ({int(cloud_base_height)}m)")
 
             if row['humidity'] >= 95: score += 30; reasons.append("濕度極高")
             elif row['humidity'] >= 90: score += 15; reasons.append("濕度充足")
@@ -222,29 +210,38 @@ class PhotoWeatherHelper:
 
     def get_full_prediction(self, lat: float, lon: float, alt: float) -> FullPredictionResponse:
         weather_data = fetch_weather_sdk(lat, lon)
-        
-        sunrise_glow = self._calculate_glow_prob(weather_data, "Sunrise")
-        sunset_glow = self._calculate_glow_prob(weather_data, "Sunset")
+        daily_info_raw = weather_data.get('daily', [])
+        hourly_df = weather_data.get('hourly')
+
+        if not daily_info_raw:
+            raise ValueError("Daily weather data could not be fetched.")
+
+        daily_info_models = []
+        for day_data in daily_info_raw:
+            sunrise_glow = self._calculate_glow_prob(hourly_df, day_data.get('sunrise'), "Sunrise")
+            sunset_glow = self._calculate_glow_prob(hourly_df, day_data.get('sunset'), "Sunset")
+            
+            daily_info_models.append(
+                DailyInfo(
+                    date=day_data['date'],
+                    sunrise=day_data['sunrise'].strftime("%Y-%m-%d %H:%M"),
+                    sunset=day_data['sunset'].strftime("%Y-%m-%d %H:%M"),
+                    fire_cloud_sunrise=sunrise_glow,
+                    fire_cloud_sunset=sunset_glow
+                )
+            )
+
+        # Hourly predictions are calculated once as they span across days
         sea_of_clouds = self._calculate_sea_of_clouds_prob(weather_data, alt)
         starry_night = self._calculate_star_night_prob(weather_data)
-        halo = self._calculate_halo_prob(weather_data)
+        atmospheric_optics = self._calculate_halo_prob(weather_data)
         iridescent_cloud = self._calculate_iridescent_cloud_prob(weather_data)
-
-        daily_info = weather_data.get('daily', {})
-        sunrise_dt = daily_info.get('sunrise')
-        sunset_dt = daily_info.get('sunset')
-
-        sunrise_str = sunrise_dt.astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if sunrise_dt else "N/A"
-        sunset_str = sunset_dt.astimezone(TAIWAN_TZ).strftime("%Y-%m-%d %H:%M") if sunset_dt else "N/A"
 
         return FullPredictionResponse(
             location=f"Lat: {lat}, Lon: {lon}, Alt: {alt}m",
-            sunrise=sunrise_str,
-            sunset=sunset_str,
-            fire_cloud_sunrise=sunrise_glow,
-            fire_cloud_sunset=sunset_glow,
+            daily_info=daily_info_models,
             sea_of_clouds_hourly=sea_of_clouds,
             starry_night_hourly=starry_night,
-            atmospheric_optics_hourly=halo,
+            atmospheric_optics_hourly=atmospheric_optics,
             iridescent_cloud_hourly=iridescent_cloud
         )

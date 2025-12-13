@@ -50,26 +50,28 @@ def fetch_weather_sdk(lat, lon):
     sunrise_times = daily.Variables(0).ValuesInt64AsNumpy()
     sunset_times = daily.Variables(1).ValuesInt64AsNumpy()
 
-    if sunrise_times.size > 0:
-        # 先建立 UTC 物件
-        utc_sunrise = datetime.fromtimestamp(sunrise_times[0], timezone.utc) 
-        # 轉換時區到 UTC+8
-        today_sunrise = utc_sunrise.astimezone(taiwan_tz) 
-    else:
-        today_sunrise = None
-        
-    if sunset_times.size > 0:
-        utc_sunset = datetime.fromtimestamp(sunset_times[0], timezone.utc)
-        today_sunset = utc_sunset.astimezone(taiwan_tz)
-    else:
-        today_sunset = None
+    daily_data_list = []
+    for i in range(len(sunrise_times)):
+        try:
+            sunrise_utc = datetime.fromtimestamp(sunrise_times[i], timezone.utc)
+            sunset_utc = datetime.fromtimestamp(sunset_times[i], timezone.utc)
+            
+            sunrise_local = sunrise_utc.astimezone(taiwan_tz)
+            sunset_local = sunset_utc.astimezone(taiwan_tz)
 
-    daily_data = {
-        "sunrise": today_sunrise,
-        "sunset": today_sunset
-    }
+            daily_data_list.append({
+                "date": sunrise_local.strftime("%Y-%m-%d"),
+                "sunrise": sunrise_local,
+                "sunset": sunset_local
+            })
+        except (ValueError, TypeError) as e:
+            print(f"Error processing daily data for index {i}: {e}")
+            continue
 
-    # print(daily_data)
+    if not daily_data_list:
+        return {"daily": [], "hourly": pd.DataFrame()}
+
+    # print(daily_data_list)
 
     # --- 2. 處理 Hourly 資料 (修正重點) ---
     hourly = response.Hourly()
@@ -105,6 +107,6 @@ def fetch_weather_sdk(lat, lon):
     df = pd.DataFrame(final_data).dropna().reset_index(drop=True)
 
     return {
-        "daily": daily_data,
+        "daily": daily_data_list,
         "hourly": df
     }
